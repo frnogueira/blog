@@ -17,3 +17,5 @@ minimumReleaseAgeExclude:
   - '@astrojs/telemetry@3.4.0'
   - '@astrojs/runtime@0.1.4'
   - '@astrojs/vite-plugin-astro@0.1.5'
+packages:
+  - "."
