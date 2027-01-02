@@ -4,12 +4,20 @@ import Layout from '../components/Layout.astro';
 import TypedLede from '../components/TypedLede.astro';
 import SkillsMarquee from '../components/SkillsMarquee.astro';
 import { formatPostDate, postSlug } from '../lib/posts';
+import { indicacaoSlug } from '../lib/indicacoes';
 import { GITHUB_URL, SITE_NAME, SITE_URL } from '../lib/site';
 
 const posts = (await getCollection('blog'))
   .filter((post) => !post.data.draft)
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
   .slice(0, 3);
+
+const allIndicacoes = (await getCollection('indicacoes'))
+  .filter((item) => !item.data.draft)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const indicacoes = allIndicacoes.slice(0, 3);
+const hasMoreIndicacoes = allIndicacoes.length > 3;
 
 const siteSchema = JSON.stringify({
   '@context': 'https://schema.org',
@@ -49,13 +57,26 @@ const siteSchema = JSON.stringify({
         <p class="empty-note">Nenhum post ainda. Volte em breve.</p>
       ) : (
         <nav class="commit-tree" aria-label="Recent posts">
-          <a class="commit-tree-head" href="/blog/" title="All posts">Blog</a>
+          <a class="commit-tree-head" href="/blog/" title="Todos os posts">Blog</a>
           {posts.map((post) => (
             <a href={`/blog/${postSlug(post)}/`}>
               {post.data.title}
               <span class="commit-tree-date">{formatPostDate(post.data.date)}</span>
             </a>
           ))}
+          <a class="commit-tree-more" href="/blog/">&lt;Mais posts...&gt;</a>
+
+          <a class="commit-tree-head" href="/indicacoes/" title="Todas as indicações">Te indico!</a>
+          {indicacoes.map((item) => (
+            <a href={`/indicacoes/${indicacaoSlug(item)}/`}>
+              {item.data.title}
+              <span class="commit-tree-date">{formatPostDate(item.data.date)}</span>
+            </a>
+          ))}
+          {hasMoreIndicacoes && (
+            <a class="commit-tree-more" href="/indicacoes/">&lt;Mais indicações...&gt;</a>
+          )}
+
           <a href="/about/">Sobre</a>
         </nav>
       )}
@@ -118,6 +139,10 @@ const siteSchema = JSON.stringify({
     font-size: 0.95rem;
   }
 
+  .commit-tree .commit-tree-head:not(:first-child) {
+    margin-top: 0.75rem;
+  }
+
   .commit-tree .commit-tree-head::before {
     left: -7px;
     top: 0.24em;
@@ -135,6 +160,15 @@ const siteSchema = JSON.stringify({
     color: var(--muted);
     font-size: 0.75rem;
     font-weight: 600;
+  }
+
+  .commit-tree .commit-tree-more {
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .commit-tree .commit-tree-more:hover {
+    color: var(--accent);
   }
 
   .empty-note {

@@ -1,0 +1,267 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../../components/Layout.astro';
+import TypedLede from '../../components/TypedLede.astro';
+import SkillsMarquee from '../../components/SkillsMarquee.astro';
+import { formatPostDate } from '../../lib/posts';
+import { indicacaoSlug } from '../../lib/indicacoes';
+
+const items = (await getCollection('indicacoes'))
+  .filter((item) => !item.data.draft)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+const categories = [...new Set(items.map((item) => item.data.category))].sort((a, b) =>
+  a.localeCompare(b, 'pt-BR'),
+);
+---
+
+<Layout
+  title="Te indico! — .config · Fábio Nogueira"
+  description="Livros, periféricos, gadgets e tudo que quem gosta de tecnologia curte — recomendações de Fábio Nogueira."
+  canonicalPath="/indicacoes/"
+>
+  <main class="content-shell">
+    <section class="page-hero">
+      <h1 class="visually-hidden">Te indico!</h1>
+      <TypedLede text="Livros, periféricos e achados para quem curte tecnologia." />
+    </section>
+
+    <section class="section" aria-label="Te indico!">
+      {items.length === 0 ? (
+        <p style="color: var(--muted); font-family: var(--mono);">Ainda não há indicações por aqui; volte em breve.</p>
+      ) : (
+        <>
+          {categories.length > 0 && (
+            <nav class="indicacao-filters" aria-label="Filtrar por categoria">
+              <button
+                type="button"
+                class="indicacao-filter-btn"
+                data-filter="all"
+                aria-pressed="true"
+              >
+                Todas
+              </button>
+              {categories.map((cat) => (
+                <button
+                  type="button"
+                  class="indicacao-filter-btn"
+                  data-filter={cat}
+                  aria-pressed="false"
+                >
+                  {cat}
+                </button>
+              ))}
+            </nav>
+          )}
+
+          <div class="indicacao-list" id="indicacao-list">
+            {items.map((item) => (
+              <article class="indicacao-card" data-category={item.data.category}>
+                <a class="indicacao-card-link" href={`/indicacoes/${indicacaoSlug(item)}/`}>
+                  {item.data.image && (
+                    <div class="indicacao-card-media">
+                      <img
+                        src={item.data.image}
+                        alt={item.data.imageAlt ?? item.data.title}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                  )}
+                  <div class="indicacao-card-body">
+                    <p class="indicacao-card-kicker">
+                      <span class="indicacao-badge">{item.data.category}</span>
+                      <time datetime={item.data.date.toISOString()}>{formatPostDate(item.data.date)}</time>
+                    </p>
+                    <h2>{item.data.title}</h2>
+                    <p class="indicacao-card-desc">{item.data.description}</p>
+                    <span class="indicacao-card-cta">Ver detalhes &rarr;</span>
+                  </div>
+                </a>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+
+    <SkillsMarquee />
+  </main>
+
+  <script>
+    let filterController: AbortController | undefined;
+
+    function initCategoryFilters() {
+      filterController?.abort();
+      filterController = new AbortController();
+      const { signal } = filterController;
+
+      const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.indicacao-filter-btn'));
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('.indicacao-card'));
+      if (buttons.length === 0 || cards.length === 0) return;
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const selected = btn.dataset.filter ?? 'all';
+          buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          cards.forEach((card) => {
+            const matches = selected === 'all' || card.dataset.category === selected;
+            card.hidden = !matches;
+          });
+        }, { signal });
+      });
+    }
+
+    initCategoryFilters();
+    document.addEventListener('astro:page-load', initCategoryFilters);
+  </script>
+</Layout>
+
+<style is:global>
+  .indicacao-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .indicacao-filter-btn {
+    padding: 0.26rem 0.8rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .indicacao-filter-btn:hover,
+  .indicacao-filter-btn:focus-visible {
+    outline: none;
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .indicacao-filter-btn[aria-pressed="true"] {
+    color: #fff;
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .indicacao-list {
+    display: grid;
+  }
+
+  .indicacao-card[hidden] {
+    display: none;
+  }
+
+  .indicacao-card:not([hidden]) ~ .indicacao-card:not([hidden]) {
+    border-top: 1px solid var(--line);
+  }
+
+  .indicacao-card-link {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 1.75rem;
+    align-items: start;
+    padding: 1.75rem 0;
+    text-decoration: none;
+  }
+
+  .indicacao-card-media {
+    width: 112px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    overflow: hidden;
+  }
+
+  .indicacao-card-media img {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: cover;
+  }
+
+  .indicacao-card-body {
+    min-width: 0;
+  }
+
+  .indicacao-card-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0 0 0.55rem;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  .indicacao-badge {
+    display: inline-block;
+    padding: 0.1rem 0.55rem;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    color: var(--accent);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .indicacao-card h2 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.045em;
+    transition: color 0.16s ease;
+  }
+
+  .indicacao-card:hover h2 {
+    color: var(--accent);
+  }
+
+  .indicacao-card-desc {
+    max-width: 680px;
+    margin: 0.65rem 0 0;
+    color: color-mix(in srgb, var(--ink) 66%, var(--muted));
+    line-height: 1.6;
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  .indicacao-card-cta {
+    display: inline-block;
+    margin-top: 0.85rem;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .indicacao-card:hover .indicacao-card-cta {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 560px) {
+    .indicacao-card-link {
+      grid-template-columns: 1fr;
+      gap: 1.1rem;
+    }
+
+    .indicacao-card-media {
+      width: 140px;
+    }
+  }
+</style>

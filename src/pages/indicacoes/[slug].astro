@@ -1,0 +1,780 @@
+---
+import { getCollection, render } from 'astro:content';
+import Layout from '../../components/Layout.astro';
+import Comments from '../../components/Comments.astro';
+import { formatPostDate } from '../../lib/posts';
+import { indicacaoSlug } from '../../lib/indicacoes';
+import { SITE_URL } from '../../lib/site';
+import { slugifyTag } from '../../lib/tags';
+
+export async function getStaticPaths() {
+  const items = await getCollection('indicacoes');
+  return items
+    .filter((item) => !item.data.draft)
+    .map((item) => {
+      const slug = indicacaoSlug(item);
+      return {
+        params: { slug },
+        props: { item, slug },
+      };
+    });
+}
+
+const { item, slug } = Astro.props;
+const { Content, headings } = await render(item);
+const sectionHeadings = headings.filter((heading) => heading.depth === 2);
+const tags = item.data.tags.filter((tag) => slugifyTag(tag) !== '');
+const itemUrl = new URL(`/indicacoes/${slug}/`, Astro.site).toString();
+
+const itemSchema = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: item.data.title,
+  description: item.data.description,
+  datePublished: item.data.date.toISOString(),
+  inLanguage: 'pt-BR',
+  url: itemUrl,
+  mainEntityOfPage: itemUrl,
+  image: item.data.image ? new URL(item.data.image, SITE_URL).toString() : undefined,
+  author: {
+    '@type': 'Person',
+    name: 'Fábio Nogueira',
+    url: new URL('/about/', SITE_URL).toString(),
+  },
+}).replace(/</g, '\\u003c');
+---
+
+<Layout
+  title={`${item.data.title} — Fábio Nogueira`}
+  description={item.data.description}
+  canonicalPath={`/indicacoes/${slug}/`}
+  ogType="article"
+>
+  <script type="application/ld+json" is:inline set:html={itemSchema} />
+  <main class="content-shell">
+    <div class="article-layout section" style="max-width: var(--max); padding-inline: 1.25rem;">
+      <aside class="article-toc" aria-label="Seções">
+        {(sectionHeadings.length > 0 || item.data.highlight) && (
+          <nav>
+            {sectionHeadings.map((heading) => (
+              <a href={`#${heading.slug}`} data-heading-link={heading.slug}>{heading.text}</a>
+            ))}
+            {item.data.highlight && (
+              <a href="#destaque" data-heading-link="destaque">{item.data.highlight.title}</a>
+            )}
+          </nav>
+        )}
+      </aside>
+
+      <article class="article-shell" data-pagefind-body>
+        <header class="indicacao-header">
+          <p class="post-meta">
+            <span>{item.data.category}</span>
+            <time datetime={item.data.date.toISOString()}>
+              {formatPostDate(item.data.date)}
+            </time>
+            {tags.map((tag) => (
+              <span data-pagefind-ignore>#{tag}</span>
+            ))}
+          </p>
+          <h1>{item.data.title}</h1>
+          <p class="indicacao-lede">{item.data.description}</p>
+
+          {(item.data.image || item.data.details.length > 0) && (
+            <div class="indicacao-showcase">
+              {item.data.image && (
+                <button
+                  type="button"
+                  class="indicacao-cover indicacao-cover-trigger"
+                  id="indicacao-zoom-open"
+                  aria-label={`Ampliar imagem: ${item.data.imageAlt ?? item.data.title}`}
+                  data-pagefind-ignore
+                >
+                  <img
+                    src={item.data.image}
+                    alt={item.data.imageAlt ?? item.data.title}
+                    decoding="async"
+                  />
+                  <span class="indicacao-zoom-overlay" aria-hidden="true">Clique para ampliar</span>
+                </button>
+              )}
+
+              {item.data.details.length > 0 && (
+                <div class="indicacao-details-card">
+                  <h2>Detalhes do produto</h2>
+                  <dl class="indicacao-details-list">
+                    {item.data.details.map(({ label, value }) => (
+                      <div class="indicacao-detail-row">
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+            </div>
+          )}
+        </header>
+
+        <div class="article-prose">
+          <Content />
+        </div>
+
+        {item.data.highlight && (
+          <section class="indicacao-highlight" id="destaque" aria-labelledby="destaque-title">
+            <p class="indicacao-highlight-eyebrow">
+              <span class="status-dot dot-blue"></span>
+              {item.data.highlight.eyebrow}
+            </p>
+            <h2 id="destaque-title">{item.data.highlight.title}</h2>
+            <p class="indicacao-highlight-text">{item.data.highlight.text}</p>
+            {item.data.highlight.bullets.length > 0 && (
+              <ul class="indicacao-highlight-list">
+                {item.data.highlight.bullets.map((bullet) => (
+                  <li>{bullet}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {item.data.buyUrl && (
+          <aside class="indicacao-buy-box" aria-label="Onde comprar" data-pagefind-ignore>
+            <p class="indicacao-buy-title">Gostou da indicação?</p>
+            <a
+              class="indicacao-buy-btn"
+              href={item.data.buyUrl}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+            >
+              {item.data.buyLabel} &rarr;
+            </a>
+            <p class="indicacao-buy-note">
+              Link de afiliado: ao comprar por aqui, você apoia o blog sem pagar nada a mais por isso.
+            </p>
+          </aside>
+        )}
+
+        <Comments />
+      </article>
+    </div>
+  </main>
+
+  {item.data.image && (
+    <div class="image-lightbox" id="indicacao-lightbox" hidden data-pagefind-ignore>
+      <div class="image-lightbox-panel" role="dialog" aria-modal="true" aria-label={item.data.imageAlt ?? item.data.title}>
+        <button
+          type="button"
+          class="image-lightbox-close"
+          id="indicacao-zoom-close"
+          aria-label="Fechar imagem ampliada"
+        >
+          esc
+        </button>
+        <img
+          src={item.data.image}
+          alt={item.data.imageAlt ?? item.data.title}
+          decoding="async"
+        />
+      </div>
+    </div>
+  )}
+
+  <script>
+    let tocObserver: IntersectionObserver | undefined;
+    let lightboxController: AbortController | undefined;
+
+    function initToc() {
+      tocObserver?.disconnect();
+      const headings = Array.from(document.querySelectorAll('.article-prose h2[id], .indicacao-highlight[id]'));
+      const links = new Map(
+        Array.from(document.querySelectorAll('[data-heading-link]')).map((link) => [
+          link.getAttribute('data-heading-link'),
+          link,
+        ]),
+      );
+      if (headings.length === 0 || links.size === 0) return;
+
+      function setActive(id: string) {
+        for (const link of links.values()) link.removeAttribute('aria-current');
+        links.get(id)?.setAttribute('aria-current', 'true');
+      }
+
+      setActive(headings[0].id);
+      tocObserver = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+          if (visible?.target instanceof HTMLElement) setActive(visible.target.id);
+        },
+        { rootMargin: '-18% 0px -68% 0px', threshold: 0 },
+      );
+      for (const heading of headings) tocObserver.observe(heading);
+    }
+
+    function initLightbox() {
+      lightboxController?.abort();
+      lightboxController = new AbortController();
+      const { signal } = lightboxController;
+
+      const trigger = document.getElementById('indicacao-zoom-open');
+      const modal = document.getElementById('indicacao-lightbox');
+      const closeBtn = document.getElementById('indicacao-zoom-close');
+      if (!trigger || !modal || !closeBtn) return;
+
+      function openModal() {
+        if (!modal || !closeBtn) return;
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        closeBtn.focus();
+      }
+
+      function closeModal() {
+        if (!modal || !trigger) return;
+        modal.hidden = true;
+        document.body.style.overflow = '';
+        trigger.focus();
+      }
+
+      trigger.addEventListener('click', openModal, { signal });
+      closeBtn.addEventListener('click', closeModal, { signal });
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      }, { signal });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.hidden) {
+          e.preventDefault();
+          closeModal();
+        }
+      }, { signal });
+    }
+
+    function init() {
+      initToc();
+      initLightbox();
+    }
+
+    init();
+    document.addEventListener('astro:page-load', init);
+  </script>
+</Layout>
+
+<style is:global>
+  .post-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    align-items: center;
+    margin: 0 0 0.85rem;
+    color: color-mix(in srgb, var(--ink) 58%, var(--muted));
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    text-transform: uppercase;
+  }
+
+  .post-meta > * + *::before {
+    content: "/";
+    margin-right: 0.55rem;
+    color: var(--line-strong);
+  }
+
+  .article-layout {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(8rem, 12rem) minmax(0, 860px);
+    gap: clamp(2rem, 6vw, 4rem);
+    align-items: start;
+    padding-top: 4rem;
+    border-top: 0;
+  }
+
+  .article-shell {
+    min-width: 0;
+  }
+
+  .article-toc {
+    position: sticky;
+    top: 6rem;
+    padding-top: 0.35rem;
+    color: color-mix(in srgb, var(--ink) 58%, var(--muted));
+    font-family: var(--mono);
+    font-size: 0.78rem;
+  }
+
+  .article-toc nav {
+    display: grid;
+    gap: 0.9rem;
+    margin-left: 5px;
+    border-left: 2px solid var(--line);
+  }
+
+  .article-toc a {
+    position: relative;
+    padding-left: 1.1rem;
+    color: color-mix(in srgb, var(--ink) 58%, var(--muted));
+    line-height: 1.35;
+    text-decoration: none;
+  }
+
+  .article-toc a::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: 0.22em;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--line-strong);
+    background: var(--bg);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .article-toc a:hover,
+  .article-toc a[aria-current="true"] {
+    color: var(--accent);
+  }
+
+  .article-toc a:hover::before {
+    border-color: var(--accent);
+  }
+
+  .article-toc a[aria-current="true"]::before {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .article-prose {
+    color: var(--ink);
+    font-size: 1.04rem;
+    line-height: 1.82;
+  }
+
+  .article-prose > *:first-child { margin-top: 0; }
+
+  .article-prose h1,
+  .article-prose h2,
+  .article-prose h3 {
+    color: var(--ink);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    font-family: var(--mono);
+    font-weight: 400;
+  }
+
+  .article-prose h2 {
+    margin: 2.2rem 0 0.75rem;
+    font-size: clamp(1.55rem, 3vw, 2.2rem);
+  }
+
+  .article-prose h3 {
+    margin: 1.7rem 0 0.65rem;
+    font-size: 1.25rem;
+  }
+
+  .article-prose p,
+  .article-prose ul,
+  .article-prose ol {
+    margin: 1rem 0;
+  }
+
+  .article-prose p {
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  .article-prose ul,
+  .article-prose ol {
+    padding-left: 1.35rem;
+  }
+
+  .article-prose li + li { margin-top: 0.42rem; }
+
+  .article-prose blockquote {
+    margin: 1.2rem 0;
+    border-left: 2px solid color-mix(in srgb, var(--accent) 72%, var(--line));
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--bg-elevated) 46%, transparent);
+    padding: 0.72rem 0.95rem;
+    color: color-mix(in srgb, var(--ink) 76%, var(--muted));
+    font-size: 1.06rem;
+    font-weight: 560;
+    line-height: 1.7;
+  }
+
+  .article-prose blockquote p { margin: 0; }
+
+  .article-prose a {
+    color: var(--accent);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  .article-prose code {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--bg-elevated);
+    color: var(--ink);
+    padding: 0.08rem 0.28rem;
+    font-size: 0.9em;
+  }
+
+  .article-comments {
+    margin-top: 3.2rem;
+    padding-top: 2.2rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .indicacao-header {
+    margin-bottom: 2.35rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .indicacao-header h1 {
+    max-width: 24ch;
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: clamp(1.9rem, 3.8vw, 3.1rem);
+    line-height: 1.06;
+    letter-spacing: -0.05em;
+  }
+
+  .indicacao-lede {
+    max-width: 680px;
+    margin: 1.15rem 0 0;
+    color: color-mix(in srgb, var(--ink) 68%, var(--muted));
+    font-size: 1.12rem;
+    line-height: 1.7;
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  .indicacao-showcase {
+    display: grid;
+    grid-template-columns: 185px minmax(0, 1fr);
+    gap: 1.75rem;
+    align-items: start;
+    margin-top: 1.85rem;
+  }
+
+  .indicacao-cover {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    overflow: hidden;
+  }
+
+  .indicacao-cover-trigger {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    cursor: zoom-in;
+    transition: border-color 0.15s ease;
+  }
+
+  .indicacao-cover-trigger:hover,
+  .indicacao-cover-trigger:focus-visible {
+    outline: none;
+    border-color: var(--accent);
+  }
+
+  .indicacao-cover img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .indicacao-zoom-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem;
+    background: rgba(0, 0, 0, 0.58);
+    backdrop-filter: blur(2px);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.35;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+  }
+
+  .indicacao-cover-trigger:hover .indicacao-zoom-overlay,
+  .indicacao-cover-trigger:focus-visible .indicacao-zoom-overlay {
+    opacity: 1;
+  }
+
+  .image-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+    cursor: zoom-out;
+  }
+
+  .image-lightbox[hidden] {
+    display: none;
+  }
+
+  .image-lightbox-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: min(92vw, 720px);
+    max-height: 90vh;
+    cursor: default;
+  }
+
+  .image-lightbox-panel img {
+    max-width: 100%;
+    max-height: calc(90vh - 2.5rem);
+    min-width: min(360px, 85vw);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  }
+
+  .image-lightbox-close {
+    margin-bottom: 0.5rem;
+    padding: 0.25rem 0.65rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--term-bg);
+    color: var(--term-text);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .image-lightbox-close:hover,
+  .image-lightbox-close:focus-visible {
+    outline: none;
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .indicacao-details-card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    padding: 1.25rem 1.4rem;
+  }
+
+  .indicacao-details-card h2 {
+    margin: 0 0 0.85rem;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .indicacao-details-list {
+    display: grid;
+    gap: 0.55rem;
+    margin: 0;
+  }
+
+  .indicacao-detail-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 11rem) minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+
+  .indicacao-detail-row:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .indicacao-detail-row dt {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .indicacao-detail-row dd {
+    margin: 0;
+    color: var(--ink);
+  }
+
+  .indicacao-highlight {
+    margin-top: 2.5rem;
+    padding: 1.65rem 1.75rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--accent) 6%, var(--bg-elevated));
+    scroll-margin-top: 6rem;
+  }
+
+  .indicacao-highlight-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.65rem;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .indicacao-highlight h2 {
+    margin: 0 0 0.8rem;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: clamp(1.35rem, 2.5vw, 1.7rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+  }
+
+  .indicacao-highlight-text {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 1.03rem;
+    line-height: 1.78;
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  .indicacao-highlight-list {
+    margin: 1.15rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .indicacao-highlight-list li {
+    position: relative;
+    padding-left: 1.25rem;
+    color: var(--ink);
+    font-size: 0.98rem;
+    line-height: 1.55;
+  }
+
+  .indicacao-highlight-list li::before {
+    content: ">";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-weight: 700;
+  }
+
+  .indicacao-buy-box {
+    margin-top: 2.5rem;
+    padding: 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+
+  .indicacao-buy-title {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .indicacao-buy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.65rem 1.25rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-md);
+    background: var(--accent);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  .indicacao-buy-btn:hover {
+    color: #fff;
+    opacity: 0.9;
+    transform: translateY(-1px);
+  }
+
+  .indicacao-buy-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 1040px) {
+    .article-layout {
+      display: block;
+      max-width: 860px;
+    }
+
+    .article-toc {
+      display: none;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .indicacao-showcase {
+      grid-template-columns: 1fr;
+    }
+
+    .indicacao-cover {
+      max-width: 185px;
+    }
+
+    .indicacao-detail-row {
+      grid-template-columns: 1fr;
+      gap: 0.15rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .article-layout {
+      padding-top: 2.25rem;
+    }
+  }
+</style>

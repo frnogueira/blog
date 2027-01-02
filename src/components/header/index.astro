@@ -11,6 +11,7 @@ const currentPath = Astro.url.pathname;
 const navLinks = [
   { href: '/', label: 'Home', current: currentPath === '/' },
   { href: '/blog/', label: 'Blog', current: currentPath.startsWith('/blog') },
+  { href: '/indicacoes/', label: 'Te indico!', current: currentPath.startsWith('/indicacoes') },
   { href: '/about/', label: 'Sobre', current: currentPath === '/about/' },
 ];
 ---
