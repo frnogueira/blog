@@ -1,0 +1,53 @@
+---
+---
+
+<section class="article-comments" aria-label="Comentários" data-pagefind-ignore>
+  <h2 class="comments-heading">Comentários</h2>
+  <div id="giscus-container"></div>
+</section>
+
+<script>
+  function mountGiscus() {
+    const container = document.getElementById('giscus-container');
+    if (!container || container.dataset.mounted === 'true') return;
+    container.dataset.mounted = 'true';
+    container.innerHTML = '';
+
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.setAttribute('data-repo', 'frnogueira/blog');
+    script.setAttribute('data-repo-id', 'R_kgDOWWgorw');
+    script.setAttribute('data-category', 'General');
+    script.setAttribute('data-category-id', 'DIC_kwDOWWgor84DOrY7');
+    script.setAttribute('data-mapping', 'pathname');
+    script.setAttribute('data-strict', '0');
+    script.setAttribute('data-reactions-enabled', '1');
+    script.setAttribute('data-emit-metadata', '0');
+    script.setAttribute('data-input-position', 'top');
+    script.setAttribute('data-theme', 'dark_dimmed');
+    script.setAttribute('data-lang', 'pt');
+    script.crossOrigin = 'anonymous';
+    script.async = true;
+
+    container.appendChild(script);
+  }
+
+  mountGiscus();
+  document.addEventListener('astro:page-load', mountGiscus);
+</script>
+
+<style is:global>
+  .comments-heading {
+    margin: 0 0 1.25rem;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 1.15rem;
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+
+  .giscus,
+  .giscus-frame {
+    width: 100%;
+  }
+</style>
