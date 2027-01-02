@@ -7,9 +7,9 @@ export const skills = [
   'HTML', 'CSS', 'JavaScript', 'TypeScript',
   'Python', 'Go', 'Rust', 'Bash',
   'Git', 'GitHub Actions', 'Docker', 'Kubernetes',
-  'AWS', 'Azure', 'GCP',
-  'PostgreSQL', 'Redis', 'GraphQL', 'REST APIs',
-  'Linux', 'Terraform', 'Ansible', 'CI/CD',
+  'CloudFlare', 'Azure', 'GCP',
+  'PostgreSQL', 'Astro', 'GraphQL', 'Markdown',
+  'Linux', 'GNOME', 'Arch Linux', 'CI/CD',
 ];
 
 // URL slug for a tag. Letters and digits in any script are kept (lowercased),

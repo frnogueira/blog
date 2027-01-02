@@ -16,7 +16,7 @@ const tags = post.data.tags.filter((tag) => slugifyTag(tag) !== '');
 <article class="post-card">
   <a class="post-card-link" href={`/blog/${postSlug(post)}/`}>
     <div>
-      <h2>{post.data.title}{latest && <span class="tag-latest">latest</span>}</h2>
+      <h2>{post.data.title}{latest && <span class="tag-latest">último</span>}</h2>
       <p>{post.data.description}</p>
       <p class="post-card-meta">{formatPostDate(post.data.date)}</p>
     </div>

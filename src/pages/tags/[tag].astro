@@ -42,9 +42,9 @@ const slug = Astro.params.tag!;
       <h1># {name}</h1>
       <p class="hero-lede">
         {posts.length === 0
-          ? 'Nothing here yet — check back soon.'
-          : `${posts.length} post${posts.length === 1 ? '' : 's'} tagged ${name}.`}{' '}
-        <a class="inline-link" href="/tags/">all tags</a>
+          ? 'Ainda não há publicações por aqui. Volte em breve! - '
+          : `${posts.length} post${posts.length === 1 ? '' : 's'} com a tag ${name} -`}{' '}
+        <a class="inline-link" href="/tags/">todas as tags</a>
       </p>
     </section>
 
