@@ -2,6 +2,7 @@ import rss from '@astrojs/rss';
 import { getCollection } from 'astro:content';
 import type { APIContext } from 'astro';
 import { postSlug } from '../lib/posts';
+import { SITE_NAME } from '../lib/site';
 
 export async function GET(context: APIContext) {
   const posts = (await getCollection('blog'))
@@ -9,9 +10,9 @@ export async function GET(context: APIContext) {
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 
   return rss({
-    title: 'Palette — Your Name',
+    title: SITE_NAME,
     description:
-      'A short description of what you write about.',
+      'Blog de Fábio Nogueira sobre Linux, software livre, livros, códigos e tecnologia.',
     site: context.site!,
     items: posts.map((post) => ({
       title: post.data.title,
@@ -19,6 +20,6 @@ export async function GET(context: APIContext) {
       pubDate: post.data.date,
       link: `/blog/${postSlug(post)}/`,
     })),
-    customData: '<language>en-us</language>',
+    customData: '<language>pt-br</language>',
   });
 }
