@@ -184,9 +184,89 @@ const postSchema = JSON.stringify({
       w.REMARK42?.changeTheme(paletteTheme());
     }).observe(document.documentElement, { attributeFilter: ['data-palette'] });
 
+    const COPY_ICON =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+    const CHECK_ICON =
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+    async function copyToClipboard(text: string): Promise<boolean> {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {
+        // Fallback below for restricted iframe/clipboard contexts.
+      }
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        textarea.remove();
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+
+    function initCodeCopy() {
+      const blocks = document.querySelectorAll<HTMLPreElement>('.article-prose pre');
+      blocks.forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-block-header';
+        header.setAttribute('data-pagefind-ignore', '');
+
+        const rawLang = (pre.getAttribute('data-language') ?? '').trim().toLowerCase();
+        const langLabel = document.createElement('span');
+        langLabel.className = 'code-block-lang';
+        langLabel.textContent = rawLang && rawLang !== 'plaintext' ? rawLang : 'texto';
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'code-copy-btn';
+        button.setAttribute('aria-label', 'Copiar código para a área de transferência');
+        button.innerHTML = `${COPY_ICON}<span>copiar</span>`;
+
+        let resetTimer: ReturnType<typeof setTimeout> | undefined;
+        button.addEventListener('click', async () => {
+          const codeEl = pre.querySelector('code');
+          // Strip a single trailing newline so pasted terminal commands don't auto-execute.
+          const text = (codeEl?.textContent ?? pre.textContent ?? '').replace(/\n$/, '');
+          const ok = await copyToClipboard(text);
+          if (!ok) return;
+
+          clearTimeout(resetTimer);
+          button.setAttribute('data-copied', 'true');
+          button.setAttribute('aria-label', 'Código copiado');
+          button.innerHTML = `${CHECK_ICON}<span>copiado</span>`;
+          resetTimer = setTimeout(() => {
+            button.removeAttribute('data-copied');
+            button.setAttribute('aria-label', 'Copiar código para a área de transferência');
+            button.innerHTML = `${COPY_ICON}<span>copiar</span>`;
+          }, 2000);
+        });
+
+        header.append(langLabel, button);
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.append(header, pre);
+      });
+    }
+
     function init() {
       initToc();
       initComments();
+      initCodeCopy();
     }
 
     init();
@@ -309,6 +389,8 @@ const postSchema = JSON.stringify({
     color: color-mix(in srgb, var(--ink) 68%, var(--muted));
     font-size: 1.18rem;
     line-height: 1.7;
+    text-align: justify;
+    hyphens: auto;
   }
 
   .article-prose {
@@ -348,6 +430,11 @@ const postSchema = JSON.stringify({
   .article-prose ul,
   .article-prose ol {
     margin: 1rem 0;
+  }
+
+  .article-prose p {
+    text-align: justify;
+    hyphens: auto;
   }
 
   .article-prose ul,
@@ -395,6 +482,71 @@ const postSchema = JSON.stringify({
     background: var(--bg-elevated);
     color: var(--ink);
     padding: 1rem;
+  }
+
+  .code-block-wrapper {
+    margin: 1.25rem 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    overflow: hidden;
+  }
+
+  .code-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.42rem 0.75rem;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 55%, var(--bg-elevated));
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .code-block-lang {
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+    user-select: none;
+  }
+
+  .code-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .code-copy-btn:hover,
+  .code-copy-btn:focus-visible {
+    outline: none;
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .code-copy-btn[data-copied="true"] {
+    color: var(--green);
+    border-color: var(--green);
+    background: color-mix(in srgb, var(--green) 10%, transparent);
+  }
+
+  .code-block-wrapper pre {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
   }
 
   /* Shiki (theme: 'css-variables') token colors, mapped onto the palette

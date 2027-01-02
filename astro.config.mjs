@@ -47,4 +47,13 @@ export default defineConfig({
     shikiConfig: { theme: 'css-variables' },
   },
   integrations: [sitemap(), pagefindDev()],
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+  },
+  vite: {
+    server: {
+      allowedHosts: true,
+    },
+  },
 });

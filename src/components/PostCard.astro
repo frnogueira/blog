@@ -80,6 +80,11 @@ const tags = post.data.tags.filter((tag) => slugifyTag(tag) !== '');
     line-height: 1.55;
   }
 
+  .post-card-link p:not(.post-card-meta) {
+    text-align: justify;
+    hyphens: auto;
+  }
+
   .post-card-meta {
     margin: 0.4rem 0 0;
     color: var(--muted);

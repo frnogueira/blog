@@ -2,6 +2,7 @@
 import Layout from '../components/Layout.astro';
 import TypedLede from '../components/TypedLede.astro';
 import SkillsMarquee from '../components/SkillsMarquee.astro';
+import { EMAIL, GITHUB_URL } from '../lib/site';
 ---
 
 <Layout
@@ -21,27 +22,32 @@ import SkillsMarquee from '../components/SkillsMarquee.astro';
           <div class="about-card">
             <h3>Sobre mim</h3>
             <div class="about-prose">
-<p align="justify">Olá, eu sou Fábio Nogueira! Linux, software livre e tecnologia fazem parte da minha vida há bastante tempo. Já fui membro oficial do Ubuntu e da GNOME Foundation e passei bons anos contribuindo com traduções do Ubuntu, do GNOME e de diversos aplicativos e extensões. Foram tempos de muito aprendizado, colaboração e, acima de tudo, paixão pelo que fazíamos.</p>
+<p>Olá, eu sou Fábio Nogueira! Linux, software livre e tecnologia fazem parte da minha vida há bastante tempo. Já fui membro oficial do Ubuntu e da GNOME Foundation e passei bons anos contribuindo com traduções do Ubuntu, do GNOME e de diversos aplicativos e extensões. Foram tempos de muito aprendizado, colaboração e, acima de tudo, paixão pelo que fazíamos.</p>
 
-<p align="justify">Quem viveu os tempos de FISL, Latinoware e FLISOL sabe do que estou falando. Que saudade daqueles encontros, das conversas intermináveis sobre Linux e da energia das comunidades! Hoje estou um pouco mais distante da participação ativa, mas continuo sendo aquele mesmo entusiasta curioso, sempre de olho nas novidades tecnológicas. Entre uma atualização do Linux e outra, também sigo minha jornada acadêmica no Direito, uma área que ganhou espaço na minha vida e sobre a qual compartilho estudos e reflexões no <a href="https://fabionogueira.cc">meu blog jurídico</a>.</p>
+<p>Quem viveu os tempos de FISL, Latinoware e FLISOL sabe do que estou falando. Que saudade daqueles encontros, das conversas intermináveis sobre Linux e da energia das comunidades! Hoje estou um pouco mais distante da participação ativa, mas continuo sendo aquele mesmo entusiasta curioso, sempre de olho nas novidades tecnológicas. Entre uma atualização do Linux e outra, também sigo minha jornada acadêmica no Direito, uma área que ganhou espaço na minha vida e sobre a qual compartilho estudos e reflexões no <a href="https://fabionogueira.cc">meu blog jurídico</a>.</p>
 
-<p align="justify">Este cantinho é uma extensão da minha paixão pela tecnologia e pelo software livre. Um espaço para registrar ideias, compartilhar experiências, revisitar boas lembranças e explorar novidades desse universo que sempre fez parte da minha história. Afinal, os interesses se multiplicam, os caminhos mudam, mas a curiosidade continua a mesma. Seja bem-vindo! :)</p>
+<p>Este cantinho é uma extensão da minha paixão pela tecnologia e pelo software livre. Um espaço para registrar ideias, compartilhar experiências, revisitar boas lembranças e explorar novidades desse universo que sempre fez parte da minha história. Afinal, os interesses se multiplicam, os caminhos mudam, mas a curiosidade continua a mesma. Seja bem-vindo! :)</p>
             </div>
           </div>
         </div>
 
         <aside>
-          <div class="sidebar-card">
-            <h3>Education</h3>
-            <div class="edu-entry">
-              <p class="edu-degree">Degree, Field of Study</p>
-              <p class="edu-school"><a href="https://example.edu" target="_blank" rel="noopener" style="color: var(--accent);">University Name</a> · Year</p>
-            </div>
-            <div class="edu-entry">
-              <p class="edu-degree">Degree, Field of Study</p>
-              <p class="edu-school"><a href="https://example.edu" target="_blank" rel="noopener" style="color: var(--accent);">University Name</a> · Year</p>
-            </div>
-
+          <div class="sidebar-card profile-card">
+            <a href={GITHUB_URL} target="_blank" rel="noopener" class="profile-avatar-link" aria-label="Perfil no GitHub">
+              <img
+                class="profile-avatar"
+                src="https://avatars.githubusercontent.com/u/2768725?v=4"
+                alt="Foto de perfil de Fábio Nogueira no GitHub"
+                width="128"
+                height="128"
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <p class="profile-email">
+              <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            </p>
+            <p class="profile-location">Salvador - Bahia</p>
           </div>
         </aside>
       </div>
@@ -82,6 +88,8 @@ import SkillsMarquee from '../components/SkillsMarquee.astro';
     color: color-mix(in srgb, var(--ink) 82%, var(--muted));
     font-size: 1rem;
     line-height: 1.75;
+    text-align: justify;
+    hyphens: auto;
   }
 
   .about-prose p:last-child {
@@ -106,22 +114,55 @@ import SkillsMarquee from '../components/SkillsMarquee.astro';
     color: var(--muted);
   }
 
-  .edu-entry {
-    margin-bottom: 1rem;
+  .profile-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.65rem;
   }
 
-  .edu-entry:last-child { margin-bottom: 0; }
-
-  .edu-degree {
-    font-weight: 700;
-    font-size: 0.88rem;
-    color: var(--ink);
+  .profile-avatar-link {
+    display: inline-block;
+    border-radius: 50%;
+    transition: transform 0.16s ease, border-color 0.16s ease;
   }
 
-  .edu-school {
-    margin: 0.15rem 0 0;
+  .profile-avatar-link:hover {
+    transform: translateY(-1px);
+  }
+
+  .profile-avatar {
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--line-strong);
+    background: var(--bg);
+    transition: border-color 0.16s ease;
+  }
+
+  .profile-avatar-link:hover .profile-avatar {
+    border-color: var(--accent);
+  }
+
+  .profile-email {
+    margin: 0.35rem 0 0;
     font-family: var(--mono);
-    font-size: 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent);
+    word-break: break-word;
+  }
+
+  .profile-email a:hover {
+    text-decoration: underline;
+  }
+
+  .profile-location {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 0.78rem;
     color: var(--muted);
   }
 
