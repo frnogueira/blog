@@ -98,6 +98,4 @@ E se você apenas quiser desfazer uma edição local ainda não adicionada ao co
 git restore caminho/do/arquivo
 ```
 
-## Conclusão
-
-Com `git status`, `git pull`, `git add`, `git commit` e `git push`, você resolve quase todo o ciclo diário de atualização de projetos pelo terminal. Guarde este guia como referência rápida e aproveite o botão de copiar em cada bloco para agilizar seus comandos.
+Com `git status`, `git pull`, `git add`, `git commit` e `git push`, você resolve quase todo o ciclo diário de atualização de projetos pelo terminal.
